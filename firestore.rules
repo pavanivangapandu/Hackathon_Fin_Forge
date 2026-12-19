@@ -1,0 +1,366 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'mounika14206@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isLender() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'lender';
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'email', 'role', 'did', 'walletAddress',
+        'profileStatus', 'identityStatus', 'documentStatus', 'biometricStatus'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'role', 'did', 'walletAddress',
+        'profileStatus', 'identityStatus', 'documentStatus', 'biometricStatus', 'signatureStatus',
+        'avatarUrl', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.role in ['borrower', 'lender', 'admin'] &&
+      data.did is string && data.did.size() >= 10 && data.did.size() <= 160 &&
+      data.walletAddress is string && data.walletAddress.size() >= 10 && data.walletAddress.size() <= 64 &&
+      data.profileStatus in ['INCOMPLETE', 'COMPLETED'] &&
+      data.identityStatus in ['Not Started', 'Pending', 'Verified', 'Rejected'] &&
+      data.documentStatus in ['Documents Pending', 'Under Review', 'All Required Documents Submitted'] &&
+      data.biometricStatus in ['Not Enabled', 'Device Supported', 'Enabled'] &&
+      (!('signatureStatus' in data) || data.signatureStatus in ['Not Uploaded', 'Uploaded', 'Verified']) &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2048)) &&
+      (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+      (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'dateOfBirth', 'mobileNumber', 'employmentType', 'monthlyIncome', 'confirmed'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'fullName', 'dateOfBirth', 'gender', 'email', 'mobileNumber',
+        'nationality', 'address', 'city', 'state', 'postalCode',
+        'occupation', 'employmentStatus', 'companyName', 'incomeSource',
+        'workExperienceYears', 'educationQualification', 'employmentType',
+        'monthlyIncome', 'monthlyExpenses', 'existingLoansCount', 'existingMonthlyEmi',
+        'repaymentHistoryScore', 'preferredLoanAmount', 'loanPurpose',
+        'notificationPrefs', 'accountPrefs', 'completionPercent', 'confirmed', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128 &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+      data.dateOfBirth is string && data.dateOfBirth.size() >= 4 && data.dateOfBirth.size() <= 32 &&
+      data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 24 &&
+      data.employmentType in ['Salaried', 'Self-Employed', 'Student', 'Business Owner', 'Freelancer'] &&
+      data.monthlyIncome is number && data.monthlyIncome >= 0 &&
+      data.confirmed is bool &&
+      (!('gender' in data) || (data.gender is string && data.gender.size() <= 32)) &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+      (!('nationality' in data) || (data.nationality is string && data.nationality.size() <= 64)) &&
+      (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+      (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+      (!('state' in data) || (data.state is string && data.state.size() <= 80)) &&
+      (!('postalCode' in data) || (data.postalCode is string && data.postalCode.size() <= 20)) &&
+      (!('occupation' in data) || (data.occupation is string && data.occupation.size() <= 100)) &&
+      (!('employmentStatus' in data) || (data.employmentStatus is string && data.employmentStatus.size() <= 64)) &&
+      (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 120)) &&
+      (!('incomeSource' in data) || (data.incomeSource is string && data.incomeSource.size() <= 80)) &&
+      (!('workExperienceYears' in data) || (data.workExperienceYears is number && data.workExperienceYears >= 0)) &&
+      (!('educationQualification' in data) || (data.educationQualification is string && data.educationQualification.size() <= 100)) &&
+      (!('monthlyExpenses' in data) || (data.monthlyExpenses is number && data.monthlyExpenses >= 0)) &&
+      (!('existingLoansCount' in data) || (data.existingLoansCount is number && data.existingLoansCount >= 0)) &&
+      (!('existingMonthlyEmi' in data) || (data.existingMonthlyEmi is number && data.existingMonthlyEmi >= 0)) &&
+      (!('repaymentHistoryScore' in data) || (data.repaymentHistoryScore is number && data.repaymentHistoryScore >= 0 && data.repaymentHistoryScore <= 100)) &&
+      (!('preferredLoanAmount' in data) || (data.preferredLoanAmount is number && data.preferredLoanAmount >= 0)) &&
+      (!('loanPurpose' in data) || (data.loanPurpose is string && data.loanPurpose.size() <= 140)) &&
+      (!('completionPercent' in data) || (data.completionPercent is number && data.completionPercent >= 0 && data.completionPercent <= 100)) &&
+      (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidIdentityVerification(data) {
+      return data.keys().hasAll([
+        'uid', 'identityStatus', 'digitalSignatureVerified', 'biometricEnabled'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'demoAadhaarRef', 'demoPanRef', 'dateOfBirth', 'nameMatchStatus',
+        'identityStatus', 'digitalSignatureVerified', 'credentialTimestamp',
+        'biometricEnabled', 'biometricCredentialId', 'biometricDeviceStatus', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.identityStatus in ['Not Started', 'Pending', 'Verified', 'Rejected'] &&
+      data.digitalSignatureVerified is bool &&
+      data.biometricEnabled is bool &&
+      (!('demoAadhaarRef' in data) || (data.demoAadhaarRef is string && data.demoAadhaarRef.size() <= 48)) &&
+      (!('demoPanRef' in data) || (data.demoPanRef is string && data.demoPanRef.size() <= 32)) &&
+      (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 32)) &&
+      (!('nameMatchStatus' in data) || data.nameMatchStatus in ['Matched', 'Mismatch', 'Pending']) &&
+      (!('credentialTimestamp' in data) || (data.credentialTimestamp is string && data.credentialTimestamp.size() <= 64)) &&
+      (!('biometricCredentialId' in data) || (data.biometricCredentialId is string && data.biometricCredentialId.size() <= 256)) &&
+      (!('biometricDeviceStatus' in data) || (data.biometricDeviceStatus is string && data.biometricDeviceStatus.size() <= 64)) &&
+      (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidLoanApplication(data) {
+      return data.keys().hasAll(['id', 'borrowerId', 'requestedAmount', 'status', 'riskCategory']) &&
+      data.keys().hasOnly([
+        'id', 'borrowerId', 'borrowerName', 'purpose', 'requestedAmount',
+        'outstandingBalance', 'status', 'riskCategory', 'decisionReason',
+        'lenderId', 'ipfsCid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.borrowerId is string && data.borrowerId.size() >= 1 && data.borrowerId.size() <= 128 &&
+      data.requestedAmount is number && data.requestedAmount > 0 &&
+      data.status in ['Pending', 'Approved', 'Rejected', 'Disbursed', 'Repaid'] &&
+      data.riskCategory in ['Low Risk', 'Medium Risk', 'High Risk'] &&
+      (!('borrowerName' in data) || (data.borrowerName is string && data.borrowerName.size() <= 80)) &&
+      (!('purpose' in data) || (data.purpose is string && data.purpose.size() <= 160)) &&
+      (!('outstandingBalance' in data) || (data.outstandingBalance is number && data.outstandingBalance >= 0)) &&
+      (!('decisionReason' in data) || (data.decisionReason is string && data.decisionReason.size() <= 300)) &&
+      (!('lenderId' in data) || (data.lenderId is string && data.lenderId.size() <= 128)) &&
+      (!('ipfsCid' in data) || (data.ipfsCid is string && data.ipfsCid.size() <= 128)) &&
+      (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+      (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidLoanDocument(data) {
+      return data.keys().hasAll(['id', 'uid', 'docKey', 'docType', 'fileName', 'status']) &&
+      data.keys().hasOnly([
+        'id', 'uid', 'loanId', 'docKey', 'docType', 'fileName',
+        'mimeType', 'sizeBytes', 'status', 'requiredCategory', 'detectedCategory',
+        'ocrStatus', 'aiConfidence', 'classificationResult', 'rejectionReason',
+        'sha256Hex', 'ipfsCid', 'uploadedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.docKey is string && data.docKey.size() >= 2 && data.docKey.size() <= 64 &&
+      data.docType is string && data.docType.size() >= 2 && data.docType.size() <= 80 &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+      data.status in ['Not Uploaded', 'Uploaded', 'Under Review', 'Verified', 'Rejected'] &&
+      (!('loanId' in data) || (data.loanId is string && data.loanId.size() <= 64)) &&
+      (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 64)) &&
+      (!('sizeBytes' in data) || (data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 6000000)) &&
+      (!('requiredCategory' in data) || (data.requiredCategory is string && data.requiredCategory.size() <= 100)) &&
+      (!('detectedCategory' in data) || (data.detectedCategory is string && data.detectedCategory.size() <= 100)) &&
+      (!('ocrStatus' in data) || (data.ocrStatus is string && data.ocrStatus.size() <= 48)) &&
+      (!('aiConfidence' in data) || (data.aiConfidence is number && data.aiConfidence >= 0 && data.aiConfidence <= 1)) &&
+      (!('classificationResult' in data) || (data.classificationResult is string && data.classificationResult.size() <= 48)) &&
+      (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 400)) &&
+      (!('sha256Hex' in data) || (data.sha256Hex is string && data.sha256Hex.size() <= 128)) &&
+      (!('ipfsCid' in data) || (data.ipfsCid is string && data.ipfsCid.size() <= 128)) &&
+      (!('uploadedAt' in data) || (data.uploadedAt is string && data.uploadedAt.size() <= 64));
+    }
+
+    function isValidUserSignature(data) {
+      return data.keys().hasAll(['id', 'uid', 'status', 'consentConfirmed']) &&
+      data.keys().hasOnly([
+        'id', 'uid', 'fileName', 'mimeType', 'sha256Hex', 'status',
+        'consentConfirmed', 'uploadedAt', 'verifiedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.status in ['Not Uploaded', 'Uploaded', 'Verified'] &&
+      data.consentConfirmed is bool &&
+      (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 160)) &&
+      (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 64)) &&
+      (!('sha256Hex' in data) || (data.sha256Hex is string && data.sha256Hex.size() <= 128)) &&
+      (!('uploadedAt' in data) || (data.uploadedAt is string && data.uploadedAt.size() <= 64)) &&
+      (!('verifiedAt' in data) || (data.verifiedAt is string && data.verifiedAt.size() <= 64));
+    }
+
+    function isValidRepayment(data) {
+      return data.keys().hasAll(['id', 'loanId', 'borrowerId', 'amount', 'remainingBalance']) &&
+      data.keys().hasOnly(['id', 'loanId', 'borrowerId', 'amount', 'remainingBalance', 'contractTxHash', 'createdAt']) &&
+      isValidId(data.id) &&
+      data.loanId is string && data.loanId.size() >= 3 && data.loanId.size() <= 64 &&
+      data.borrowerId is string && data.borrowerId == request.auth.uid && data.borrowerId.size() <= 128 &&
+      data.amount is number && data.amount > 0 &&
+      data.remainingBalance is number && data.remainingBalance >= 0 &&
+      (!('contractTxHash' in data) || (data.contractTxHash is string && data.contractTxHash.size() <= 128)) &&
+      (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'message', 'read']) &&
+      data.keys().hasOnly(['id', 'uid', 'title', 'message', 'type', 'read', 'createdAt']) &&
+      isValidId(data.id) &&
+      data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+      data.read is bool &&
+      (!('type' in data) || (data.type is string && data.type.size() <= 32)) &&
+      (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidLoginActivity(data) {
+      return data.keys().hasAll(['id', 'uid', 'method', 'status', 'timestamp']) &&
+      data.keys().hasOnly(['id', 'uid', 'method', 'deviceLabel', 'status', 'timestamp']) &&
+      isValidId(data.id) &&
+      data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128 &&
+      data.method is string && data.method.size() >= 1 && data.method.size() <= 64 &&
+      data.status is string && data.status.size() >= 1 && data.status.size() <= 32 &&
+      data.timestamp is string && data.timestamp.size() <= 64 &&
+      (!('deviceLabel' in data) || (data.deviceLabel is string && data.deviceLabel.size() <= 160));
+    }
+
+    // Health connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isLender());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserAccount(incoming()) &&
+        incoming().uid == userId && incoming().role in ['borrower', 'lender'];
+      allow update: if isValidId(userId) && isValidUserAccount(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) &&
+         incoming().uid == existing().uid &&
+         incoming().role == existing().role &&
+         incoming().diff(existing()).affectedKeys().hasOnly([
+           'fullName', 'profileStatus', 'identityStatus', 'documentStatus', 'biometricStatus', 'signatureStatus', 'avatarUrl', 'updatedAt'
+         ]))
+      );
+      allow delete: if false;
+    }
+
+    match /userProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isLender());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming()) && incoming().uid == userId;
+      allow update: if isValidId(userId) && isValidUserProfile(incoming()) && (
+        isAdmin() || (isOwner(userId) && incoming().uid == existing().uid)
+      );
+      allow delete: if false;
+    }
+
+    match /identityVerifications/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isLender());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidIdentityVerification(incoming()) && incoming().uid == userId;
+      allow update: if isValidId(userId) && isValidIdentityVerification(incoming()) && (
+        isAdmin() || (isOwner(userId) && incoming().uid == existing().uid)
+      );
+      allow delete: if false;
+    }
+
+    match /loanApplications/{loanId} {
+      allow get: if isValidId(loanId) && isSignedIn() && (
+        existing().borrowerId == request.auth.uid || isLender() || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().borrowerId == request.auth.uid || isLender() || isAdmin()
+      );
+      allow create: if isValidId(loanId) && isSignedIn() && isValidLoanApplication(incoming()) &&
+        incoming().borrowerId == request.auth.uid && incoming().status == 'Pending';
+      allow update: if isValidId(loanId) && isSignedIn() && isValidLoanApplication(incoming()) && (
+        isAdmin() ||
+        (isLender() && incoming().borrowerId == existing().borrowerId &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'decisionReason', 'lenderId', 'ipfsCid', 'updatedAt'])) ||
+        (existing().borrowerId == request.auth.uid && incoming().borrowerId == existing().borrowerId &&
+         existing().status == 'Disbursed' &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['outstandingBalance', 'status', 'updatedAt']))
+      );
+      allow delete: if false;
+    }
+
+    match /loanDocuments/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (
+        existing().uid == request.auth.uid || isLender() || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().uid == request.auth.uid || isLender() || isAdmin()
+      );
+      allow create: if isValidId(docId) && isSignedIn() && isValidLoanDocument(incoming()) &&
+        incoming().uid == request.auth.uid;
+      allow update: if isValidId(docId) && isSignedIn() && isValidLoanDocument(incoming()) && (
+        isAdmin() ||
+        (isLender() && incoming().uid == existing().uid &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status'])) ||
+        (existing().uid == request.auth.uid && incoming().uid == existing().uid)
+      );
+      allow delete: if false;
+    }
+
+    match /repayments/{repaymentId} {
+      allow get: if isValidId(repaymentId) && isSignedIn() && (
+        existing().borrowerId == request.auth.uid || isLender() || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().borrowerId == request.auth.uid || isLender() || isAdmin()
+      );
+      allow create: if isValidId(repaymentId) && isSignedIn() && isValidRepayment(incoming()) &&
+        exists(/databases/$(database)/documents/loanApplications/$(incoming().loanId));
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        existing().uid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(notificationId) && isSignedIn() && isValidNotification(incoming());
+      allow update: if isValidId(notificationId) && isSignedIn() && isValidNotification(incoming()) &&
+        existing().uid == request.auth.uid &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if false;
+    }
+
+    match /loginActivity/{activityId} {
+      allow get: if isValidId(activityId) && isSignedIn() && (
+        existing().uid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(activityId) && isSignedIn() && isValidLoginActivity(incoming());
+      allow update, delete: if false;
+    }
+
+    match /userSignatures/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isLender());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserSignature(incoming()) && incoming().uid == userId;
+      allow update: if isValidId(userId) && isValidUserSignature(incoming()) && (
+        isAdmin() || (isOwner(userId) && incoming().uid == existing().uid)
+      );
+      allow delete: if false;
+    }
+  }
+}

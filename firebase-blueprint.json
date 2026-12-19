@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Core authenticated account metadata, DID, role, and onboarding status flags.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["borrower", "lender", "admin"] },
+        "did": { "type": "string", "minLength": 10, "maxLength": 160 },
+        "walletAddress": { "type": "string", "minLength": 10, "maxLength": 64 },
+        "profileStatus": { "type": "string", "enum": ["INCOMPLETE", "COMPLETED"] },
+        "identityStatus": { "type": "string", "enum": ["Not Started", "Pending", "Verified", "Rejected"] },
+        "documentStatus": {
+          "type": "string",
+          "enum": ["Documents Pending", "Under Review", "All Required Documents Submitted"]
+        },
+        "biometricStatus": { "type": "string", "enum": ["Not Enabled", "Device Supported", "Enabled"] },
+        "signatureStatus": { "type": "string", "enum": ["Not Uploaded", "Uploaded", "Verified"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "role",
+        "did",
+        "walletAddress",
+        "profileStatus",
+        "identityStatus",
+        "documentStatus",
+        "biometricStatus"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Explicitly submitted 4-step borrower/lender personal, professional, financial, and preference data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "dateOfBirth": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "gender": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "mobileNumber": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "nationality": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "postalCode": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "occupation": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "employmentStatus": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "incomeSource": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "workExperienceYears": { "type": "number" },
+        "educationQualification": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "employmentType": { "type": "string", "enum": ["Salaried", "Self-Employed", "Student", "Business Owner", "Freelancer"] },
+        "monthlyIncome": { "type": "number" },
+        "monthlyExpenses": { "type": "number" },
+        "existingLoansCount": { "type": "number" },
+        "existingMonthlyEmi": { "type": "number" },
+        "repaymentHistoryScore": { "type": "number" },
+        "preferredLoanAmount": { "type": "number" },
+        "loanPurpose": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "completionPercent": { "type": "number" },
+        "confirmed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "fullName", "dateOfBirth", "mobileNumber", "employmentType", "monthlyIncome", "confirmed"]
+    },
+    "IdentityVerification": {
+      "title": "IdentityVerification",
+      "description": "Simulated hackathon Demo KYC, document verification metadata, signed challenge, and WebAuthn passkey metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "demoAadhaarRef": { "type": "string", "maxLength": 48 },
+        "demoPanRef": { "type": "string", "maxLength": 32 },
+        "dateOfBirth": { "type": "string", "maxLength": 32 },
+        "nameMatchStatus": { "type": "string", "enum": ["Matched", "Mismatch", "Pending"] },
+        "identityStatus": { "type": "string", "enum": ["Not Started", "Pending", "Verified", "Rejected"] },
+        "digitalSignatureVerified": { "type": "boolean" },
+        "biometricEnabled": { "type": "boolean" },
+        "biometricDeviceStatus": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "identityStatus", "digitalSignatureVerified", "biometricEnabled"]
+    },
+    "LoanApplication": {
+      "title": "LoanApplication",
+      "description": "Smart loan application linked to borrower UID, AI risk category, and smart contract state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "borrowerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "borrowerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "purpose": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "requestedAmount": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "Disbursed", "Repaid"] },
+        "riskCategory": { "type": "string", "enum": ["Low Risk", "Medium Risk", "High Risk"] },
+        "ipfsCid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "borrowerId", "requestedAmount", "status", "riskCategory"]
+    },
+    "LoanDocument": {
+      "title": "LoanDocument",
+      "description": "Metadata for uploaded synthetic KYC and loan verification documents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "loanId": { "type": "string", "maxLength": 64 },
+        "docKey": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "docType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mimeType": { "type": "string", "maxLength": 64 },
+        "sizeBytes": { "type": "number" },
+        "status": { "type": "string", "enum": ["Not Uploaded", "Uploaded", "Under Review", "Verified", "Rejected"] },
+        "requiredCategory": { "type": "string", "maxLength": 100 },
+        "detectedCategory": { "type": "string", "maxLength": 100 },
+        "ocrStatus": { "type": "string", "maxLength": 48 },
+        "aiConfidence": { "type": "number" },
+        "classificationResult": { "type": "string", "maxLength": 48 },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "sha256Hex": { "type": "string", "maxLength": 128 },
+        "uploadedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "docKey", "docType", "fileName", "status"]
+    },
+    "UserSignature": {
+      "title": "UserSignature",
+      "description": "Cryptographic e-signature upload metadata, consent, and verification digest.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "mimeType": { "type": "string", "maxLength": 64 },
+        "sha256Hex": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Not Uploaded", "Uploaded", "Verified"] },
+        "consentConfirmed": { "type": "boolean" },
+        "uploadedAt": { "type": "string", "maxLength": 64 },
+        "verifiedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "status", "consentConfirmed"]
+    },
+    "Repayment": {
+      "title": "Repayment",
+      "description": "Smart-contract-verified loan repayment record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "loanId": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "borrowerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "amount": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "contractTxHash": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "loanId", "borrowerId", "amount", "remainingBalance"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped account, KYC, and loan lifecycle notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "title", "message", "read"]
+    },
+    "LoginActivity": {
+      "title": "LoginActivity",
+      "description": "Audit log of user authentication and biometric verification events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "method": { "type": "string", "maxLength": 64 },
+        "deviceLabel": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 32 },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "method", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Authenticated user account metadata and onboarding statuses."
+    },
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User-entered personal, professional, and financial profile information."
+    },
+    "/identityVerifications/{userId}": {
+      "schema": { "$ref": "#/entities/IdentityVerification" },
+      "description": "Simulated Demo KYC verification state, signed challenge, and biometric passkey metadata."
+    },
+    "/loanApplications/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanApplication" },
+      "description": "Loan applications isolated by borrowerId with lender/admin review access."
+    },
+    "/loanDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/LoanDocument" },
+      "description": "Uploaded sample verification document metadata isolated by uid."
+    },
+    "/repayments/{repaymentId}": {
+      "schema": { "$ref": "#/entities/Repayment" },
+      "description": "Loan repayment records isolated by borrowerId."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User-scoped notifications isolated by uid."
+    },
+    "/loginActivity/{activityId}": {
+      "schema": { "$ref": "#/entities/LoginActivity" },
+      "description": "User login & biometric verification audit logs isolated by uid."
+    },
+    "/userSignatures/{userId}": {
+      "schema": { "$ref": "#/entities/UserSignature" },
+      "description": "Uploaded digital signature metadata and e-signature consent state isolated by userId."
+    }
+  }
+}
